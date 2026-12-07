@@ -1,0 +1,14 @@
+parameters:
+    level: max
+    paths:
+        - src
+        - tests
+    excludePaths:
+        - tests/data
+    ignoreErrors:
+        # the tests check at run time what matches() tells PHPStan: there it already knows the answer
+        -
+            identifiers:
+                - method.alreadyNarrowedType
+                - method.impossibleType
+            path: tests/TypeTest.php

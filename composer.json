@@ -1,0 +1,35 @@
+{
+    "name": "turnout/types",
+    "description": "Types of values as objects PHPStan reads: Type::listOf(User::class) is a Type<list<User>>, checked at run time with matches()",
+    "type": "library",
+    "keywords": [
+        "types",
+        "generics",
+        "phpstan",
+        "runtime types"
+    ],
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^13.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Turnout\\Types\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Turnout\\Types\\Tests\\": "tests/"
+        },
+        "classmap": [
+            "tests/data/"
+        ]
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
