@@ -38,16 +38,32 @@ classes, as they are written as `User::class`.
 
 | Helper | The type |
 | --- | --- |
-| `Type::string()` | `Type<string>` |
-| `Type::int()` | `Type<int>` |
-| `Type::float()` | `Type<float>` |
-| `Type::bool()` | `Type<bool>` |
+| `Type::string()`, `Type::int()`, `Type::float()`, `Type::bool()` | `Type<string>`, `Type<int>`, `Type<float>`, `Type<bool>` |
+| `Type::null()`, `Type::mixed()` | `Type<null>`, `Type<mixed>` |
+| `Type::value('active')`, `Type::value(3)` | `Type<'active'>`, `Type<3>`: that value exactly |
 | `Type::of(User::class)` | `Type<User>`: objects of the class, interface or enum (its subclasses too) |
 | `Type::listOf(User::class)`, `Type::listOf(Type::string())` | `Type<list<User>>`, `Type<list<string>>`: an array with the keys 0, 1, 2, … whose every item is of the type |
+| `Type::nonEmptyListOf(User::class)` | `Type<non-empty-list<User>>`: such a list, with an item |
+| `Type::arrayOf(User::class)`, `Type::arrayOf(User::class, Type::string())` | `Type<array<User>>`, `Type<array<string, User>>`: every value of the type, every key of the key type when given |
 | `Type::anyOf(Taken::class, Down::class)`, `Type::anyOf(Type::int(), Type::string())` | `Type<Taken\|Down>`, `Type<int\|string>`: a value of any of them |
+| `Type::nullable(User::class)` | `Type<User\|null>` |
+| `Type::allOf(Named::class, Dated::class)` | `Type<Named&Dated>`: a value of every one of them |
 
-Where a type is wanted inside `listOf()` and `anyOf()`, a class string is taken as `Type::of()`.
-`Type::of()` refuses a class that does not exist (`InvalidArgumentException`).
+Where a type is wanted inside another, a class string is taken as `Type::of()`. `Type::of()`
+refuses a class that does not exist (`InvalidArgumentException`).
+
+`allOf()` takes two to four types, not any number: PHPStan makes a union of what a variadic
+parameter's arguments give, never an intersection.
+
+### Left out
+
+- **Array shapes** (`array{user: User, count: int}`): PHPDoc cannot map each value of an array to
+  its template, so a `Type::shape([...])` would need a PHPStan extension. Every type here is plain
+  PHPDoc.
+- **`iterable<V>`**: `matches()` cannot check the items of a `Traversable` without running it (a
+  generator would be used up), and PHPStan would be told the items are checked.
+- **Refinements** (`non-empty-string`, `positive-int`, int ranges, `class-string`, `callable`, …):
+  each is a line to add when needed.
 
 ## At run time
 

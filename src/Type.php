@@ -14,10 +14,21 @@ namespace Turnout\Types;
  */
 final readonly class Type implements \Stringable
 {
-    /** @param \Closure(mixed): bool $test */
+    /** a type written as one piece (`string`, `list<App\User>`): never needs brackets */
+    private const string SINGLE = 'single';
+    /** a union (`A|B`): in brackets inside an intersection */
+    private const string UNION = 'union';
+    /** an intersection (`A&B`): in brackets inside a union */
+    private const string INTERSECTION = 'intersection';
+
+    /**
+     * @param \Closure(mixed): bool $test
+     * @param self::SINGLE|self::UNION|self::INTERSECTION $form
+     */
     private function __construct(
         private string $written,
         private \Closure $test,
+        private string $form = self::SINGLE,
     ) {
     }
 
@@ -43,6 +54,34 @@ final readonly class Type implements \Stringable
     public static function bool(): self
     {
         return new self('bool', is_bool(...));
+    }
+
+    /** @return self<null> */
+    public static function null(): self
+    {
+        return new self('null', is_null(...));
+    }
+
+    /**
+     * Any value.
+     *
+     * @return self<mixed>
+     */
+    public static function mixed(): self
+    {
+        return new self('mixed', static fn (mixed $value): bool => true);
+    }
+
+    /**
+     * One value exactly: `Type::value('active')` is `Type<'active'>`.
+     *
+     * @template V of int|float|string|bool
+     * @param V $value
+     * @return self<V>
+     */
+    public static function value(int|float|string|bool $value): self
+    {
+        return new self(var_export($value, true), static fn (mixed $given): bool => $given === $value);
     }
 
     /**
@@ -77,19 +116,60 @@ final readonly class Type implements \Stringable
 
         return new self(
             'list<' . $item->written . '>',
-            static function (mixed $value) use ($item): bool {
-                if (!is_array($value) || !array_is_list($value)) {
-                    return false;
-                }
-                foreach ($value as $one) {
-                    if (!$item->matches($one)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            },
+            static fn (mixed $value): bool => is_array($value) && array_is_list($value) && self::every($value, $item),
         );
+    }
+
+    /**
+     * A list with at least one item, every item of the type.
+     *
+     * @template V
+     * @param class-string<V>|self<V> $item
+     * @return self<non-empty-list<V>>
+     * @throws \InvalidArgumentException when the item is a class string naming no class
+     */
+    public static function nonEmptyListOf(string|self $item): self
+    {
+        $item = self::type($item);
+
+        return new self(
+            'non-empty-list<' . $item->written . '>',
+            static fn (mixed $value): bool => is_array($value) && $value !== [] && array_is_list($value) && self::every($value, $item),
+        );
+    }
+
+    /**
+     * An array whose every value is of the type, and every key of the key type when given
+     * (`Type::string()` or `Type::int()`).
+     *
+     * @template V
+     * @template K of array-key = array-key
+     * @param class-string<V>|self<V> $value
+     * @param self<K>|null $key
+     * @return self<array<K, V>>
+     * @throws \InvalidArgumentException when the value is a class string naming no class
+     */
+    public static function arrayOf(string|self $value, ?self $key = null): self
+    {
+        $value = self::type($value);
+
+        return new self(
+            $key === null ? 'array<' . $value->written . '>' : 'array<' . $key->written . ', ' . $value->written . '>',
+            static fn (mixed $given): bool => is_array($given) && self::every($given, $value) && ($key === null || self::every(array_keys($given), $key)),
+        );
+    }
+
+    /**
+     * A value of the type, or null.
+     *
+     * @template V
+     * @param class-string<V>|self<V> $type
+     * @return self<V|null>
+     * @throws \InvalidArgumentException when the type is a class string naming no class
+     */
+    public static function nullable(string|self $type): self
+    {
+        return self::anyOf($type, self::null());
     }
 
     /**
@@ -104,9 +184,12 @@ final readonly class Type implements \Stringable
     public static function anyOf(string|self $first, string|self ...$more): self
     {
         $types = array_map(self::type(...), [$first, ...$more]);
+        if (count($types) === 1) {
+            return $types[0];
+        }
 
         return new self(
-            implode('|', array_map(static fn (self $type): string => $type->written, $types)),
+            implode('|', array_map(static fn (self $type): string => $type->form === self::INTERSECTION ? "($type->written)" : $type->written, $types)),
             static function (mixed $value) use ($types): bool {
                 foreach ($types as $type) {
                     if ($type->matches($value)) {
@@ -116,6 +199,42 @@ final readonly class Type implements \Stringable
 
                 return false;
             },
+            self::UNION,
+        );
+    }
+
+    /**
+     * A value of every one of the types: their intersection (`Type::allOf(Named::class,
+     * Dated::class)` is `Type<Named&Dated>`). Two to four: PHPStan makes a union of what a variadic
+     * parameter's arguments give, never an intersection.
+     *
+     * @template A
+     * @template B
+     * @template C = mixed
+     * @template D = mixed
+     * @param class-string<A>|self<A> $a
+     * @param class-string<B>|self<B> $b
+     * @param class-string<C>|self<C>|null $c
+     * @param class-string<D>|self<D>|null $d
+     * @return self<A&B&C&D>
+     * @throws \InvalidArgumentException when one is a class string naming no class
+     */
+    public static function allOf(string|self $a, string|self $b, string|self|null $c = null, string|self|null $d = null): self
+    {
+        $types = array_map(self::type(...), array_values(array_filter([$a, $b, $c, $d], static fn (string|self|null $type): bool => $type !== null)));
+
+        return new self(
+            implode('&', array_map(static fn (self $type): string => $type->form === self::UNION ? "($type->written)" : $type->written, $types)),
+            static function (mixed $value) use ($types): bool {
+                foreach ($types as $type) {
+                    if (!$type->matches($value)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            },
+            self::INTERSECTION,
         );
     }
 
@@ -148,5 +267,20 @@ final readonly class Type implements \Stringable
     private static function type(string|self $type): self
     {
         return is_string($type) ? self::of($type) : $type;
+    }
+
+    /**
+     * @param array<mixed> $values
+     * @param self<mixed> $type
+     */
+    private static function every(array $values, self $type): bool
+    {
+        foreach ($values as $value) {
+            if (!$type->matches($value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

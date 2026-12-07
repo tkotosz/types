@@ -21,6 +21,18 @@ assertType('Turnout\Types\Type<Turnout\Types\Tests\Data\Down|Turnout\Types\Tests
 assertType('Turnout\Types\Type<int|string>', Type::anyOf(Type::int(), Type::string()));
 assertType('Turnout\Types\Type<list<Turnout\Types\Tests\Data\User>|Turnout\Types\Tests\Data\User>', Type::anyOf(User::class, Type::listOf(User::class)));
 
+assertType('Turnout\Types\Type<null>', Type::null());
+assertType('Turnout\Types\Type<mixed>', Type::mixed());
+assertType("Turnout\\Types\\Type<'active'>", Type::value('active'));
+assertType('Turnout\Types\Type<3>', Type::value(3));
+assertType('Turnout\Types\Type<Turnout\Types\Tests\Data\User|null>', Type::nullable(User::class));
+assertType('Turnout\Types\Type<Turnout\Types\Tests\Data\Dated&Turnout\Types\Tests\Data\Named>', Type::allOf(Named::class, Dated::class));
+assertType('Turnout\Types\Type<Turnout\Types\Tests\Data\Article>', Type::allOf(Named::class, Dated::class, Article::class));
+assertType('Turnout\Types\Type<(Turnout\Types\Tests\Data\Dated&Turnout\Types\Tests\Data\Named)|null>', Type::nullable(Type::allOf(Named::class, Dated::class)));
+assertType('Turnout\Types\Type<non-empty-list<Turnout\Types\Tests\Data\User>>', Type::nonEmptyListOf(User::class));
+assertType('Turnout\Types\Type<array<Turnout\Types\Tests\Data\User>>', Type::arrayOf(User::class));
+assertType('Turnout\Types\Type<array<string, Turnout\Types\Tests\Data\User>>', Type::arrayOf(User::class, Type::string()));
+
 /**
  * A method taking a Type<T> knows T.
  *
@@ -46,5 +58,17 @@ function narrow(mixed $value): void
     }
     if (Type::string()->matches($value)) {
         assertType('string', $value);
+    }
+    if (Type::allOf(Named::class, Dated::class)->matches($value)) {
+        assertType('Turnout\Types\Tests\Data\Dated&Turnout\Types\Tests\Data\Named', $value);
+    }
+    if (Type::nullable(User::class)->matches($value)) {
+        assertType('Turnout\Types\Tests\Data\User|null', $value);
+    }
+    if (Type::arrayOf(User::class, Type::string())->matches($value)) {
+        assertType('array<string, Turnout\Types\Tests\Data\User>', $value);
+    }
+    if (Type::value('active')->matches($value)) {
+        assertType("'active'", $value);
     }
 }

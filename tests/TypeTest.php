@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace Turnout\Types\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Turnout\Types\Tests\Data\Article;
+use Turnout\Types\Tests\Data\Dated;
 use Turnout\Types\Tests\Data\Down;
+use Turnout\Types\Tests\Data\Named;
+use Turnout\Types\Tests\Data\Owned;
+use Turnout\Types\Tests\Data\Tag;
 use Turnout\Types\Tests\Data\Taken;
 use Turnout\Types\Tests\Data\User;
 use Turnout\Types\Type;
@@ -73,5 +78,73 @@ final class TypeTest extends TestCase
         self::assertSame(Taken::class . '|' . Down::class, $errors->toString());
         self::assertSame('int|string|list<' . User::class . '>', (string) $mixed);
         self::assertSame('string', Type::anyOf(Type::string())->toString(), 'one type is that type');
+    }
+
+    public function testNullAndMixed(): void
+    {
+        self::assertTrue(Type::null()->matches(null));
+        self::assertFalse(Type::null()->matches(0));
+        self::assertTrue(Type::mixed()->matches(null));
+        self::assertTrue(Type::mixed()->matches(new User()));
+        self::assertSame(['null', 'mixed'], [Type::null()->toString(), Type::mixed()->toString()]);
+    }
+
+    public function testAValueMatchesThatValueOnly(): void
+    {
+        self::assertTrue(Type::value('active')->matches('active'));
+        self::assertFalse(Type::value('active')->matches('Active'));
+        self::assertFalse(Type::value(1)->matches('1'), 'strictly');
+        self::assertSame(["'active'", '3', 'true', '1.5'], [Type::value('active')->toString(), Type::value(3)->toString(), Type::value(true)->toString(), Type::value(1.5)->toString()]);
+    }
+
+    public function testNullableMatchesNullOrTheType(): void
+    {
+        $user = Type::nullable(User::class);
+
+        self::assertTrue($user->matches(null));
+        self::assertTrue($user->matches(new User()));
+        self::assertFalse($user->matches(new Taken()));
+        self::assertSame(User::class . '|null', $user->toString());
+    }
+
+    public function testAllOfMatchesWhatEveryOneOfItsTypesMatches(): void
+    {
+        $both = Type::allOf(Named::class, Dated::class);
+
+        self::assertTrue($both->matches(new Article()));
+        self::assertFalse($both->matches(new Tag()), 'only one of them');
+        self::assertSame(Named::class . '&' . Dated::class, $both->toString());
+        self::assertTrue(Type::allOf(Named::class, Dated::class, Article::class)->matches(new Article()));
+        self::assertTrue(Type::allOf(Named::class, Dated::class, Article::class, Type::of(Named::class))->matches(new Article()));
+    }
+
+    public function testBracketsWhereAnIntersectionAndAUnionMeet(): void
+    {
+        self::assertSame('(' . Named::class . '&' . Dated::class . ')|null', Type::nullable(Type::allOf(Named::class, Dated::class))->toString());
+        self::assertSame('(' . Named::class . '|' . Dated::class . ')&' . Owned::class, Type::allOf(Type::anyOf(Named::class, Dated::class), Owned::class)->toString());
+        self::assertSame('list<' . Named::class . '&' . Dated::class . '>', Type::listOf(Type::allOf(Named::class, Dated::class))->toString(), 'none inside a list');
+    }
+
+    public function testANonEmptyListHasAnItem(): void
+    {
+        $users = Type::nonEmptyListOf(User::class);
+
+        self::assertTrue($users->matches([new User()]));
+        self::assertFalse($users->matches([]));
+        self::assertFalse($users->matches([new Taken()]));
+        self::assertSame('non-empty-list<' . User::class . '>', $users->toString());
+    }
+
+    public function testAnArrayChecksItsValuesAndItsKeysWhenAKeyTypeIsGiven(): void
+    {
+        $users = Type::arrayOf(User::class);
+        $byName = Type::arrayOf(User::class, Type::string());
+
+        self::assertTrue($users->matches(['a' => new User(), 3 => new User()]));
+        self::assertFalse($users->matches([new Taken()]));
+        self::assertFalse($users->matches(new User()));
+        self::assertTrue($byName->matches(['ada' => new User()]));
+        self::assertFalse($byName->matches([new User()]), 'an int key');
+        self::assertSame(['array<' . User::class . '>', 'array<string, ' . User::class . '>'], [$users->toString(), $byName->toString()]);
     }
 }
