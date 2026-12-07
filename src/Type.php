@@ -48,8 +48,8 @@ final readonly class Type implements \Stringable
     /**
      * Objects of a class or an interface (or the cases of an enum).
      *
-     * @template C of object
-     * @param class-string<C> $class
+     * @template C
+     * @param class-string<C> $class (a class string names an object type already)
      * @return self<C>
      * @throws \InvalidArgumentException when there is no such class, interface or enum
      */
