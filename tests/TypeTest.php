@@ -136,6 +136,24 @@ final class TypeTest extends TestCase
         self::assertSame('non-empty-list<' . User::class . '>', $users->toString());
     }
 
+    public function testAnIterableChecksAnArraysItemsAndTrustsATraversable(): void
+    {
+        $users = Type::iterableOf(User::class);
+        $used = false;
+        $generator = (static function () use (&$used): \Generator {
+            $used = true;
+            yield new Taken();
+        })();
+
+        self::assertTrue($users->matches(['ada' => new User()]));
+        self::assertFalse($users->matches([new Taken()]), 'an array: every item checked');
+        self::assertTrue($users->matches(new \ArrayIterator([new User()])));
+        self::assertTrue($users->matches($generator), 'a Traversable: its items trusted');
+        self::assertFalse($used, 'the generator is not run');
+        self::assertFalse($users->matches(new User()), 'not iterable');
+        self::assertSame('iterable<' . User::class . '>', $users->toString());
+    }
+
     public function testAnArrayChecksItsValuesAndItsKeysWhenAKeyTypeIsGiven(): void
     {
         $users = Type::arrayOf(User::class);

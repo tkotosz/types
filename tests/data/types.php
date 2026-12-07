@@ -32,6 +32,8 @@ assertType('Turnout\Types\Type<Turnout\Types\Tests\Data\Article>', Type::allOf(N
 assertType('Turnout\Types\Type<(Turnout\Types\Tests\Data\Dated&Turnout\Types\Tests\Data\Named)|null>', Type::nullable(Type::allOf(Named::class, Dated::class)));
 assertType('Turnout\Types\Type<non-empty-list<Turnout\Types\Tests\Data\User>>', Type::nonEmptyListOf(User::class));
 assertType('Turnout\Types\Type<array<Turnout\Types\Tests\Data\User>>', Type::arrayOf(User::class));
+assertType('Turnout\Types\Type<iterable<Turnout\Types\Tests\Data\User>>', Type::iterableOf(User::class));
+assertType('Turnout\Types\Type<iterable<string>>', Type::iterableOf(Type::string()));
 assertType('Turnout\Types\Type<array<string, Turnout\Types\Tests\Data\User>>', Type::arrayOf(User::class, Type::string()));
 
 /**
@@ -68,6 +70,9 @@ function narrow(mixed $value): void
     }
     if (Type::arrayOf(User::class, Type::string())->matches($value)) {
         assertType('array<string, Turnout\Types\Tests\Data\User>', $value);
+    }
+    if (Type::iterableOf(User::class)->matches($value)) {
+        assertType('iterable<Turnout\Types\Tests\Data\User>', $value);
     }
     if (Type::value('active')->matches($value)) {
         assertType("'active'", $value);

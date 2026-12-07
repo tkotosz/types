@@ -45,6 +45,7 @@ classes, as they are written as `User::class`.
 | `Type::listOf(User::class)`, `Type::listOf(Type::string())` | `Type<list<User>>`, `Type<list<string>>`: an array with the keys 0, 1, 2, … whose every item is of the type |
 | `Type::nonEmptyListOf(User::class)` | `Type<non-empty-list<User>>`: such a list, with an item |
 | `Type::arrayOf(User::class)`, `Type::arrayOf(User::class, Type::string())` | `Type<array<User>>`, `Type<array<string, User>>`: every value of the type, every key of the key type when given |
+| `Type::iterableOf(User::class)` | `Type<iterable<User>>`: an array or a `Traversable` (a collection, a generator) of the type; see below |
 | `Type::anyOf(Taken::class, Down::class)`, `Type::anyOf(Type::int(), Type::string())` | `Type<Taken\|Down>`, `Type<int\|string>`: a value of any of them |
 | `Type::nullable(User::class)` | `Type<User\|null>` |
 | `Type::allOf(Named::class, Dated::class)` | `Type<Named&Dated>`: a value of every one of them |
@@ -60,8 +61,6 @@ parameter's arguments give, never an intersection.
 - **Array shapes** (`array{user: User, count: int}`): PHPDoc cannot map each value of an array to
   its template, so a `Type::shape([...])` would need a PHPStan extension. Every type here is plain
   PHPDoc.
-- **`iterable<V>`**: `matches()` cannot check the items of a `Traversable` without running it (a
-  generator would be used up), and PHPStan would be told the items are checked.
 - **Refinements** (`non-empty-string`, `positive-int`, int ranges, `class-string`, `callable`, …):
   each is a line to add when needed.
 
@@ -74,6 +73,11 @@ if (Type::listOf(User::class)->matches($value)) {
     // $value is list<User> here
 }
 ```
+
+**An iterable's items are checked only in an array.** For a `Traversable`, `Type::iterableOf()`'s
+`matches()` checks that it is one and trusts its items: they cannot be looked at without iterating
+it, and a generator would be used up. PHPStan still narrows the value to `iterable<User>`: there,
+what the code says about the items is taken as it is, as PHPDoc's `iterable<User>` always is.
 
 `toString()` (and `(string)`) writes the type as PHPDoc does, classes by their full names:
 

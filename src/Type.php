@@ -170,6 +170,27 @@ final readonly class Type implements \Stringable
     }
 
     /**
+     * An array or a `Traversable` (an `Iterator`, an `IteratorAggregate`, a generator) whose items
+     * are of the type. `matches()` checks every item of an array; of a `Traversable` it checks only
+     * that it is one, and trusts its items: they cannot be looked at without iterating it, and a
+     * generator would be used up.
+     *
+     * @template V
+     * @param class-string<V>|self<V> $item
+     * @return self<iterable<V>>
+     * @throws \InvalidArgumentException when the item is a class string naming no class
+     */
+    public static function iterableOf(string|self $item): self
+    {
+        $item = self::type($item);
+
+        return new self(
+            'iterable<' . $item->written . '>',
+            static fn (mixed $value): bool => $value instanceof \Traversable || (is_array($value) && self::every($value, $item)),
+        );
+    }
+
+    /**
      * A value of the type, or null.
      *
      * @template V
