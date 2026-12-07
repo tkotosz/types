@@ -139,17 +139,14 @@ final class TypeTest extends TestCase
     public function testAnIterableChecksAnArraysItemsAndTrustsATraversable(): void
     {
         $users = Type::iterableOf(User::class);
-        $used = false;
-        $generator = (static function () use (&$used): \Generator {
-            $used = true;
-            yield new Taken();
-        })();
+        $run = new \ArrayObject();
+        $generator = self::generator($run);
 
         self::assertTrue($users->matches(['ada' => new User()]));
         self::assertFalse($users->matches([new Taken()]), 'an array: every item checked');
         self::assertTrue($users->matches(new \ArrayIterator([new User()])));
         self::assertTrue($users->matches($generator), 'a Traversable: its items trusted');
-        self::assertFalse($used, 'the generator is not run');
+        self::assertCount(0, $run, 'the generator is not run');
         self::assertFalse($users->matches(new User()), 'not iterable');
         self::assertSame('iterable<' . User::class . '>', $users->toString());
     }
@@ -165,5 +162,17 @@ final class TypeTest extends TestCase
         self::assertTrue($byName->matches(['ada' => new User()]));
         self::assertFalse($byName->matches([new User()]), 'an int key');
         self::assertSame(['array<' . User::class . '>', 'array<string, ' . User::class . '>'], [$users->toString(), $byName->toString()]);
+    }
+
+    /**
+     * A generator whose items are not users, as PHPStan sees it from here: anything.
+     *
+     * @param \ArrayObject<int, string> $run told when it runs
+     * @return \Generator<mixed>
+     */
+    private static function generator(\ArrayObject $run): \Generator
+    {
+        $run[] = 'run';
+        yield new Taken();
     }
 }
