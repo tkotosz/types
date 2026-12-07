@@ -86,7 +86,8 @@ final class TypeTest extends TestCase
         self::assertFalse(Type::null()->matches(0));
         self::assertTrue(Type::mixed()->matches(null));
         self::assertTrue(Type::mixed()->matches(new User()));
-        self::assertSame(['null', 'mixed'], [Type::null()->toString(), Type::mixed()->toString()]);
+        self::assertTrue(Type::any()->matches(1.5));
+        self::assertSame(['null', 'mixed', 'mixed'], [Type::null()->toString(), Type::mixed()->toString(), Type::any()->toString()]);
     }
 
     public function testAValueMatchesThatValueOnly(): void

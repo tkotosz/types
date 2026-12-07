@@ -23,6 +23,7 @@ assertType('Turnout\Types\Type<list<Turnout\Types\Tests\Data\User>|Turnout\Types
 
 assertType('Turnout\Types\Type<null>', Type::null());
 assertType('Turnout\Types\Type<mixed>', Type::mixed());
+assertType('Turnout\Types\Type<mixed>', Type::any());
 assertType("Turnout\\Types\\Type<'active'>", Type::value('active'));
 assertType('Turnout\Types\Type<3>', Type::value(3));
 assertType('Turnout\Types\Type<Turnout\Types\Tests\Data\User|null>', Type::nullable(User::class));

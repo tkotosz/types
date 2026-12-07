@@ -39,7 +39,7 @@ classes, as they are written as `User::class`.
 | Helper | The type |
 | --- | --- |
 | `Type::string()`, `Type::int()`, `Type::float()`, `Type::bool()` | `Type<string>`, `Type<int>`, `Type<float>`, `Type<bool>` |
-| `Type::null()`, `Type::mixed()` | `Type<null>`, `Type<mixed>` |
+| `Type::null()`, `Type::mixed()` (or `Type::any()`) | `Type<null>`, `Type<mixed>` |
 | `Type::value('active')`, `Type::value(3)` | `Type<'active'>`, `Type<3>`: that value exactly |
 | `Type::of(User::class)` | `Type<User>`: objects of the class, interface or enum (its subclasses too) |
 | `Type::listOf(User::class)`, `Type::listOf(Type::string())` | `Type<list<User>>`, `Type<list<string>>`: an array with the keys 0, 1, 2, … whose every item is of the type |

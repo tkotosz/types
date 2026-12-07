@@ -73,6 +73,16 @@ final readonly class Type implements \Stringable
     }
 
     /**
+     * Any value: the same as `mixed()`, for code that reads better with it.
+     *
+     * @return self<mixed>
+     */
+    public static function any(): self
+    {
+        return self::mixed();
+    }
+
+    /**
      * One value exactly: `Type::value('active')` is `Type<'active'>`.
      *
      * @template V of int|float|string|bool
