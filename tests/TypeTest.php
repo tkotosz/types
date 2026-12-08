@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Types\Tests;
+namespace Tkotosz\Types\Tests;
 
 use PHPUnit\Framework\TestCase;
-use Turnout\Types\Tests\Data\Article;
-use Turnout\Types\Tests\Data\Dated;
-use Turnout\Types\Tests\Data\Down;
-use Turnout\Types\Tests\Data\Named;
-use Turnout\Types\Tests\Data\Owned;
-use Turnout\Types\Tests\Data\Tag;
-use Turnout\Types\Tests\Data\Taken;
-use Turnout\Types\Tests\Data\User;
-use Turnout\Types\Type;
+use Tkotosz\Types\Tests\Data\Article;
+use Tkotosz\Types\Tests\Data\Dated;
+use Tkotosz\Types\Tests\Data\Down;
+use Tkotosz\Types\Tests\Data\Named;
+use Tkotosz\Types\Tests\Data\Owned;
+use Tkotosz\Types\Tests\Data\Tag;
+use Tkotosz\Types\Tests\Data\Taken;
+use Tkotosz\Types\Tests\Data\User;
+use Tkotosz\Types\Type;
 
 /** What a type matches at run time, and how it writes itself. */
 final class TypeTest extends TestCase
