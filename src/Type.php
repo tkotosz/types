@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Types;
+namespace Tkotosz\Types;
 
 /**
  * A type of value, as an object. PHPStan reads the type it stands for from its template

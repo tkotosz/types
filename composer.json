@@ -1,5 +1,5 @@
 {
-    "name": "turnout/types",
+    "name": "tkotosz/types",
     "description": "Types of values as objects PHPStan reads: Type::listOf(User::class) is a Type<list<User>>, checked at run time with matches()",
     "type": "library",
     "keywords": [
@@ -18,12 +18,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Turnout\\Types\\": "src/"
+            "Tkotosz\\Types\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Turnout\\Types\\Tests\\": "tests/"
+            "Tkotosz\\Types\\Tests\\": "tests/"
         },
         "classmap": [
             "tests/data/"

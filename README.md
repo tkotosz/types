@@ -6,7 +6,7 @@ PHPDoc generics. At run time a type tells whether a value is of it, and writes i
 does.
 
 ```php
-use Turnout\Types\Type;
+use Tkotosz\Types\Type;
 
 Type::string();                              // Type<string>
 Type::listOf(User::class);                   // Type<list<User>>

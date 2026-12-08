@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Types\Tests;
+namespace Tkotosz\Types\Tests;
 
 use PHPStan\Testing\TypeInferenceTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;

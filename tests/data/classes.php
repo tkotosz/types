@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Turnout\Types\Tests\Data;
+namespace Tkotosz\Types\Tests\Data;
 
 final class User
 {
