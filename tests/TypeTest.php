@@ -124,6 +124,30 @@ final class TypeTest extends TestCase
         self::assertSame('(' . Named::class . '&' . Dated::class . ')|null', Type::nullable(Type::allOf(Named::class, Dated::class))->toString());
         self::assertSame('(' . Named::class . '|' . Dated::class . ')&' . Owned::class, Type::allOf(Type::anyOf(Named::class, Dated::class), Owned::class)->toString());
         self::assertSame('list<' . Named::class . '&' . Dated::class . '>', Type::listOf(Type::allOf(Named::class, Dated::class))->toString(), 'none inside a list');
+        self::assertSame(Named::class . '&' . Dated::class, Type::anyOf(Type::allOf(Named::class, Dated::class))->toString(), 'none around one type');
+    }
+
+    public function testAUnionOrAnIntersectionWritesEachMemberOnce(): void
+    {
+        $intersection = Type::allOf(Named::class, Dated::class);
+
+        self::assertSame('int|null', Type::nullable(Type::nullable(Type::int()))->toString());
+        self::assertSame('int|string|float', Type::anyOf(Type::anyOf(Type::int(), Type::string()), Type::anyOf(Type::string(), Type::float()))->toString());
+        self::assertSame('int', Type::anyOf(Type::int(), Type::int())->toString());
+        self::assertSame(Named::class . '&' . Dated::class . '&' . Owned::class, Type::allOf($intersection, Type::allOf(Dated::class, Owned::class))->toString());
+        self::assertSame(Named::class, Type::allOf(Named::class, Named::class)->toString());
+        self::assertSame(Named::class . '|' . Dated::class, Type::anyOf(Type::allOf(Named::class, Named::class), Dated::class)->toString(), 'the one type itself, not an intersection of it');
+        self::assertSame(Named::class . '&' . Dated::class, Type::anyOf($intersection, $intersection)->toString());
+        self::assertTrue(Type::anyOf($intersection, $intersection)->matches(new Article()));
+        self::assertFalse(Type::anyOf($intersection, $intersection)->matches(new Tag()));
+    }
+
+    public function testNanIsRefusedAsAValue(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('NAN equals no value, not even itself');
+
+        Type::value(NAN);
     }
 
     public function testANonEmptyListHasAnItem(): void

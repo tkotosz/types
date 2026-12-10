@@ -24,11 +24,13 @@ final readonly class Type implements \Stringable
     /**
      * @param \Closure(mixed): bool $test
      * @param self::SINGLE|self::UNION|self::INTERSECTION $form
+     * @param list<string> $members a union's or an intersection's members, as written in it
      */
     private function __construct(
         private string $written,
         private \Closure $test,
         private string $form = self::SINGLE,
+        private array $members = [],
     ) {
     }
 
@@ -88,9 +90,14 @@ final readonly class Type implements \Stringable
      * @template V of int|float|string|bool
      * @param V $value
      * @return self<V>
+     * @throws \InvalidArgumentException for NAN, which equals no value, not even itself
      */
     public static function value(int|float|string|bool $value): self
     {
+        if (is_float($value) && is_nan($value)) {
+            throw new \InvalidArgumentException('NAN equals no value, not even itself: Type::value(NAN) would match nothing.');
+        }
+
         return new self(var_export($value, true), static fn (mixed $given): bool => $given === $value);
     }
 
@@ -215,12 +222,13 @@ final readonly class Type implements \Stringable
     public static function anyOf(string|self $first, string|self ...$more): self
     {
         $types = array_map(self::type(...), [$first, ...$more]);
-        if (count($types) === 1) {
-            return $types[0];
+        $members = self::members($types, self::UNION);
+        if (count($members) === 1) {
+            return $types[0]; // one type, given once or more than once
         }
 
         return new self(
-            implode('|', array_map(static fn (self $type): string => $type->form === self::INTERSECTION ? "($type->written)" : $type->written, $types)),
+            implode('|', $members),
             static function (mixed $value) use ($types): bool {
                 foreach ($types as $type) {
                     if ($type->matches($value)) {
@@ -231,6 +239,7 @@ final readonly class Type implements \Stringable
                 return false;
             },
             self::UNION,
+            $members,
         );
     }
 
@@ -252,10 +261,14 @@ final readonly class Type implements \Stringable
      */
     public static function allOf(string|self $a, string|self $b, string|self|null $c = null, string|self|null $d = null): self
     {
-        $types = array_map(self::type(...), array_values(array_filter([$a, $b, $c, $d], static fn (string|self|null $type): bool => $type !== null)));
+        $types = array_map(self::type(...), array_filter([$a, $b, $c, $d], static fn (string|self|null $type): bool => $type !== null));
+        $members = self::members($types, self::INTERSECTION);
+        if (count($members) === 1) {
+            return $types[0]; // one type, given more than once
+        }
 
         return new self(
-            implode('&', array_map(static fn (self $type): string => $type->form === self::UNION ? "($type->written)" : $type->written, $types)),
+            implode('&', $members),
             static function (mixed $value) use ($types): bool {
                 foreach ($types as $type) {
                     if (!$type->matches($value)) {
@@ -266,6 +279,7 @@ final readonly class Type implements \Stringable
                 return true;
             },
             self::INTERSECTION,
+            $members,
         );
     }
 
@@ -298,6 +312,29 @@ final readonly class Type implements \Stringable
     private static function type(string|self $type): self
     {
         return is_string($type) ? self::of($type) : $type;
+    }
+
+    /**
+     * The members a union or an intersection is written with. A member of the same kind gives its
+     * own members (`A|B` in a union with `C` is `A|B|C`), one of the other kind is in brackets
+     * (`(A&B)|C`), and a member given twice is written once.
+     *
+     * @param array<self<mixed>> $types
+     * @param self::UNION|self::INTERSECTION $form
+     * @return list<string>
+     */
+    private static function members(array $types, string $form): array
+    {
+        $members = [];
+        foreach ($types as $type) {
+            $members = [...$members, ...match ($type->form) {
+                self::SINGLE => [$type->written],
+                $form => $type->members,
+                default => ['(' . $type->written . ')'],
+            }];
+        }
+
+        return array_values(array_unique($members));
     }
 
     /**
