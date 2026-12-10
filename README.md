@@ -1,4 +1,8 @@
-# Types
+# tkotosz/types
+
+[![License](https://poser.pugx.org/tkotosz/types/license)](https://packagist.org/packages/tkotosz/types)
+[![Latest Stable Version](https://poser.pugx.org/tkotosz/types/version)](https://packagist.org/packages/tkotosz/types)
+[![CI](https://github.com/tkotosz/types/actions/workflows/ci.yml/badge.svg)](https://github.com/tkotosz/types/actions/workflows/ci.yml)
 
 Types of values as objects that PHPStan reads. `Type::listOf(User::class)` is a
 `Type<list<User>>`: a method taking a `Type<T>` knows `T` from its argument, with nothing but
@@ -12,6 +16,53 @@ Type::string();                              // Type<string>
 Type::listOf(User::class);                   // Type<list<User>>
 Type::anyOf(Taken::class, Down::class);      // Type<Taken|Down>
 ```
+
+It has no dependencies.
+
+```sh
+composer require tkotosz/types
+```
+
+PHP 8.4 or later.
+
+## Usage
+
+A function taking a `Type<T>` returns a `T`. Here it decodes JSON and checks the result:
+
+```php
+<?php
+
+use Tkotosz\Types\Type;
+
+/**
+ * @template T
+ * @param Type<T> $type
+ * @return T
+ */
+function decode(string $json, Type $type): mixed
+{
+    $value = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+    if (!$type->matches($value)) {
+        throw new UnexpectedValueException(sprintf('Not %s: %s', $type, $json));
+    }
+
+    return $value; // T here: PHPStan knows it from the argument
+}
+
+$ids = decode('[1, 2, 3]', Type::listOf(Type::int())); // list<int>
+echo array_sum($ids), "\n";
+// 6
+
+try {
+    decode('[1, "two"]', Type::listOf(Type::int()));
+} catch (UnexpectedValueException $e) {
+    echo $e->getMessage(), "\n";
+    // Not list<int>: [1, "two"]
+}
+```
+
+`matches()` tells PHPStan that `$value` is a `T`, and the type writes itself into the message as
+`list<int>`.
 
 ## Why
 
@@ -90,6 +141,10 @@ Type::anyOf(Taken::class, Down::class)->toString();    // 'App\Taken|App\Down'
 
 ```sh
 composer install
-vendor/bin/phpunit                 # run time, and the types PHPStan works out (tests/data/types.php)
+vendor/bin/phpunit                 # run time, the types PHPStan works out (tests/data/types.php), the README's example
 vendor/bin/phpstan analyse         # level max
 ```
+
+## License
+
+MIT
