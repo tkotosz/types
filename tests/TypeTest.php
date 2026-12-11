@@ -52,7 +52,7 @@ final class TypeTest extends TestCase
     public function testAClassThatDoesNotExistIsRefused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('No class, interface or enum App\Nope.');
+        $this->expectExceptionMessageIsOrContains('No class, interface or enum App\Nope.');
 
         // @phpstan-ignore argument.type (the mistake checked here)
         Type::of('App\Nope');
@@ -193,7 +193,7 @@ final class TypeTest extends TestCase
     public function testNanIsRefusedAsAValue(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('NAN equals no value, not even itself');
+        $this->expectExceptionMessageIsOrContains('NAN equals no value, not even itself');
 
         Type::value(NAN);
     }
