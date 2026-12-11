@@ -28,7 +28,15 @@ final class TypeTest extends TestCase
         self::assertFalse(Type::float()->matches(1));
         self::assertTrue(Type::bool()->matches(false));
         self::assertFalse(Type::bool()->matches(0));
-        self::assertSame(['string', 'int', 'float', 'bool'], [Type::string()->toString(), Type::int()->toString(), Type::float()->toString(), Type::bool()->toString()]);
+        self::assertSame(
+            ['string', 'int', 'float', 'bool'],
+            [
+                Type::string()->toString(),
+                Type::int()->toString(),
+                Type::float()->toString(),
+                Type::bool()->toString(),
+            ],
+        );
     }
 
     public function testAClassMatchesItsObjectsAndItsSubclasses(): void
@@ -87,7 +95,10 @@ final class TypeTest extends TestCase
         self::assertTrue(Type::mixed()->matches(null));
         self::assertTrue(Type::mixed()->matches(new User()));
         self::assertTrue(Type::any()->matches(1.5));
-        self::assertSame(['null', 'mixed', 'mixed'], [Type::null()->toString(), Type::mixed()->toString(), Type::any()->toString()]);
+        self::assertSame(
+            ['null', 'mixed', 'mixed'],
+            [Type::null()->toString(), Type::mixed()->toString(), Type::any()->toString()],
+        );
     }
 
     public function testAValueMatchesThatValueOnly(): void
@@ -95,7 +106,15 @@ final class TypeTest extends TestCase
         self::assertTrue(Type::value('active')->matches('active'));
         self::assertFalse(Type::value('active')->matches('Active'));
         self::assertFalse(Type::value(1)->matches('1'), 'strictly');
-        self::assertSame(["'active'", '3', 'true', '1.5'], [Type::value('active')->toString(), Type::value(3)->toString(), Type::value(true)->toString(), Type::value(1.5)->toString()]);
+        self::assertSame(
+            ["'active'", '3', 'true', '1.5'],
+            [
+                Type::value('active')->toString(),
+                Type::value(3)->toString(),
+                Type::value(true)->toString(),
+                Type::value(1.5)->toString(),
+            ],
+        );
     }
 
     public function testNullableMatchesNullOrTheType(): void
@@ -116,15 +135,31 @@ final class TypeTest extends TestCase
         self::assertFalse($both->matches(new Tag()), 'only one of them');
         self::assertSame(Named::class . '&' . Dated::class, $both->toString());
         self::assertTrue(Type::allOf(Named::class, Dated::class, Article::class)->matches(new Article()));
-        self::assertTrue(Type::allOf(Named::class, Dated::class, Article::class, Type::of(Named::class))->matches(new Article()));
+        self::assertTrue(
+            Type::allOf(Named::class, Dated::class, Article::class, Type::of(Named::class))->matches(new Article()),
+        );
     }
 
     public function testBracketsWhereAnIntersectionAndAUnionMeet(): void
     {
-        self::assertSame('(' . Named::class . '&' . Dated::class . ')|null', Type::nullable(Type::allOf(Named::class, Dated::class))->toString());
-        self::assertSame('(' . Named::class . '|' . Dated::class . ')&' . Owned::class, Type::allOf(Type::anyOf(Named::class, Dated::class), Owned::class)->toString());
-        self::assertSame('list<' . Named::class . '&' . Dated::class . '>', Type::listOf(Type::allOf(Named::class, Dated::class))->toString(), 'none inside a list');
-        self::assertSame(Named::class . '&' . Dated::class, Type::anyOf(Type::allOf(Named::class, Dated::class))->toString(), 'none around one type');
+        self::assertSame(
+            '(' . Named::class . '&' . Dated::class . ')|null',
+            Type::nullable(Type::allOf(Named::class, Dated::class))->toString(),
+        );
+        self::assertSame(
+            '(' . Named::class . '|' . Dated::class . ')&' . Owned::class,
+            Type::allOf(Type::anyOf(Named::class, Dated::class), Owned::class)->toString(),
+        );
+        self::assertSame(
+            'list<' . Named::class . '&' . Dated::class . '>',
+            Type::listOf(Type::allOf(Named::class, Dated::class))->toString(),
+            'none inside a list',
+        );
+        self::assertSame(
+            Named::class . '&' . Dated::class,
+            Type::anyOf(Type::allOf(Named::class, Dated::class))->toString(),
+            'none around one type',
+        );
     }
 
     public function testAUnionOrAnIntersectionWritesEachMemberOnce(): void
@@ -132,11 +167,24 @@ final class TypeTest extends TestCase
         $intersection = Type::allOf(Named::class, Dated::class);
 
         self::assertSame('int|null', Type::nullable(Type::nullable(Type::int()))->toString());
-        self::assertSame('int|string|float', Type::anyOf(Type::anyOf(Type::int(), Type::string()), Type::anyOf(Type::string(), Type::float()))->toString());
+        self::assertSame(
+            'int|string|float',
+            Type::anyOf(
+                Type::anyOf(Type::int(), Type::string()),
+                Type::anyOf(Type::string(), Type::float()),
+            )->toString(),
+        );
         self::assertSame('int', Type::anyOf(Type::int(), Type::int())->toString());
-        self::assertSame(Named::class . '&' . Dated::class . '&' . Owned::class, Type::allOf($intersection, Type::allOf(Dated::class, Owned::class))->toString());
+        self::assertSame(
+            Named::class . '&' . Dated::class . '&' . Owned::class,
+            Type::allOf($intersection, Type::allOf(Dated::class, Owned::class))->toString(),
+        );
         self::assertSame(Named::class, Type::allOf(Named::class, Named::class)->toString());
-        self::assertSame(Named::class . '|' . Dated::class, Type::anyOf(Type::allOf(Named::class, Named::class), Dated::class)->toString(), 'the one type itself, not an intersection of it');
+        self::assertSame(
+            Named::class . '|' . Dated::class,
+            Type::anyOf(Type::allOf(Named::class, Named::class), Dated::class)->toString(),
+            'the one type itself, not an intersection of it',
+        );
         self::assertSame(Named::class . '&' . Dated::class, Type::anyOf($intersection, $intersection)->toString());
         self::assertTrue(Type::anyOf($intersection, $intersection)->matches(new Article()));
         self::assertFalse(Type::anyOf($intersection, $intersection)->matches(new Tag()));
@@ -185,7 +233,10 @@ final class TypeTest extends TestCase
         self::assertFalse($users->matches(new User()));
         self::assertTrue($byName->matches(['ada' => new User()]));
         self::assertFalse($byName->matches([new User()]), 'an int key');
-        self::assertSame(['array<' . User::class . '>', 'array<string, ' . User::class . '>'], [$users->toString(), $byName->toString()]);
+        self::assertSame(
+            ['array<' . User::class . '>', 'array<string, ' . User::class . '>'],
+            [$users->toString(), $byName->toString()],
+        );
     }
 
     /**

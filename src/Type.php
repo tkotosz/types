@@ -95,7 +95,9 @@ final readonly class Type implements \Stringable
     public static function value(int|float|string|bool $value): self
     {
         if (is_float($value) && is_nan($value)) {
-            throw new \InvalidArgumentException('NAN equals no value, not even itself: Type::value(NAN) would match nothing.');
+            throw new \InvalidArgumentException(
+                'NAN equals no value, not even itself: Type::value(NAN) would match nothing.',
+            );
         }
 
         return new self(var_export($value, true), static fn (mixed $given): bool => $given === $value);
@@ -151,7 +153,10 @@ final readonly class Type implements \Stringable
 
         return new self(
             'non-empty-list<' . $item->written . '>',
-            static fn (mixed $value): bool => is_array($value) && $value !== [] && array_is_list($value) && self::every($value, $item),
+            static fn (mixed $value): bool => is_array($value)
+                && $value !== []
+                && array_is_list($value)
+                && self::every($value, $item),
         );
     }
 
@@ -171,8 +176,12 @@ final readonly class Type implements \Stringable
         $value = self::type($value);
 
         return new self(
-            $key === null ? 'array<' . $value->written . '>' : 'array<' . $key->written . ', ' . $value->written . '>',
-            static fn (mixed $given): bool => is_array($given) && self::every($given, $value) && ($key === null || self::every(array_keys($given), $key)),
+            $key === null
+                ? 'array<' . $value->written . '>'
+                : 'array<' . $key->written . ', ' . $value->written . '>',
+            static fn (mixed $given): bool => is_array($given)
+                && self::every($given, $value)
+                && ($key === null || self::every(array_keys($given), $key)),
         );
     }
 
@@ -193,7 +202,8 @@ final readonly class Type implements \Stringable
 
         return new self(
             'iterable<' . $item->written . '>',
-            static fn (mixed $value): bool => $value instanceof \Traversable || (is_array($value) && self::every($value, $item)),
+            static fn (mixed $value): bool => $value instanceof \Traversable
+                || (is_array($value) && self::every($value, $item)),
         );
     }
 
@@ -259,9 +269,16 @@ final readonly class Type implements \Stringable
      * @return self<A&B&C&D>
      * @throws \InvalidArgumentException when one is a class string naming no class
      */
-    public static function allOf(string|self $a, string|self $b, string|self|null $c = null, string|self|null $d = null): self
-    {
-        $types = array_map(self::type(...), array_filter([$a, $b, $c, $d], static fn (string|self|null $type): bool => $type !== null));
+    public static function allOf(
+        string|self $a,
+        string|self $b,
+        string|self|null $c = null,
+        string|self|null $d = null,
+    ): self {
+        $types = array_map(
+            self::type(...),
+            array_filter([$a, $b, $c, $d], static fn (string|self|null $type): bool => $type !== null),
+        );
         $members = self::members($types, self::INTERSECTION);
         if (count($members) === 1) {
             return $types[0]; // one type, given more than once
