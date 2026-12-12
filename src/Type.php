@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Tkotosz\Types;
 
+use Closure;
+use InvalidArgumentException;
+use Stringable;
+use Traversable;
+
 /**
  * A type of value, as an object. PHPStan reads the type it stands for from its template
  * (`Type::listOf(User::class)` is a `Type<list<User>>`), so a method taking a `Type<T>` knows `T`
@@ -12,7 +17,7 @@ namespace Tkotosz\Types;
  *
  * @template-covariant T
  */
-final readonly class Type implements \Stringable
+final readonly class Type implements Stringable
 {
     /** a type written as one piece (`string`, `list<App\User>`): never needs brackets */
     private const string SINGLE = 'single';
@@ -22,13 +27,13 @@ final readonly class Type implements \Stringable
     private const string INTERSECTION = 'intersection';
 
     /**
-     * @param \Closure(mixed): bool $test
+     * @param Closure(mixed): bool $test
      * @param self::SINGLE|self::UNION|self::INTERSECTION $form
      * @param list<string> $members a union's or an intersection's members, as written in it
      */
     private function __construct(
         private string $written,
-        private \Closure $test,
+        private Closure $test,
         private string $form = self::SINGLE,
         private array $members = [],
     ) {
@@ -90,12 +95,12 @@ final readonly class Type implements \Stringable
      * @template V of int|float|string|bool
      * @param V $value
      * @return self<V>
-     * @throws \InvalidArgumentException for NAN, which equals no value, not even itself
+     * @throws InvalidArgumentException for NAN, which equals no value, not even itself
      */
     public static function value(int|float|string|bool $value): self
     {
         if (is_float($value) && is_nan($value)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 'NAN equals no value, not even itself: Type::value(NAN) would match nothing.',
             );
         }
@@ -109,12 +114,12 @@ final readonly class Type implements \Stringable
      * @template C
      * @param class-string<C> $class (a class string names an object type already)
      * @return self<C>
-     * @throws \InvalidArgumentException when there is no such class, interface or enum
+     * @throws InvalidArgumentException when there is no such class, interface or enum
      */
     public static function of(string $class): self
     {
         if (!class_exists($class) && !interface_exists($class) && !enum_exists($class)) {
-            throw new \InvalidArgumentException(sprintf('No class, interface or enum %s.', $class));
+            throw new InvalidArgumentException(sprintf('No class, interface or enum %s.', $class));
         }
         $class = ltrim($class, '\\');
 
@@ -127,7 +132,7 @@ final readonly class Type implements \Stringable
      * @template V
      * @param class-string<V>|self<V> $item
      * @return self<list<V>>
-     * @throws \InvalidArgumentException when the item is a class string naming no class
+     * @throws InvalidArgumentException when the item is a class string naming no class
      */
     public static function listOf(string|self $item): self
     {
@@ -145,7 +150,7 @@ final readonly class Type implements \Stringable
      * @template V
      * @param class-string<V>|self<V> $item
      * @return self<non-empty-list<V>>
-     * @throws \InvalidArgumentException when the item is a class string naming no class
+     * @throws InvalidArgumentException when the item is a class string naming no class
      */
     public static function nonEmptyListOf(string|self $item): self
     {
@@ -169,7 +174,7 @@ final readonly class Type implements \Stringable
      * @param class-string<V>|self<V> $value
      * @param self<K>|null $key
      * @return self<array<K, V>>
-     * @throws \InvalidArgumentException when the value is a class string naming no class
+     * @throws InvalidArgumentException when the value is a class string naming no class
      */
     public static function arrayOf(string|self $value, ?self $key = null): self
     {
@@ -194,7 +199,7 @@ final readonly class Type implements \Stringable
      * @template V
      * @param class-string<V>|self<V> $item
      * @return self<iterable<V>>
-     * @throws \InvalidArgumentException when the item is a class string naming no class
+     * @throws InvalidArgumentException when the item is a class string naming no class
      */
     public static function iterableOf(string|self $item): self
     {
@@ -202,7 +207,7 @@ final readonly class Type implements \Stringable
 
         return new self(
             'iterable<' . $item->written . '>',
-            static fn (mixed $value): bool => $value instanceof \Traversable
+            static fn (mixed $value): bool => $value instanceof Traversable
                 || (is_array($value) && self::every($value, $item)),
         );
     }
@@ -213,7 +218,7 @@ final readonly class Type implements \Stringable
      * @template V
      * @param class-string<V>|self<V> $type
      * @return self<V|null>
-     * @throws \InvalidArgumentException when the type is a class string naming no class
+     * @throws InvalidArgumentException when the type is a class string naming no class
      */
     public static function nullable(string|self $type): self
     {
@@ -227,7 +232,7 @@ final readonly class Type implements \Stringable
      * @param class-string<V>|self<V> $first
      * @param class-string<V>|self<V> ...$more
      * @return self<V>
-     * @throws \InvalidArgumentException when one is a class string naming no class
+     * @throws InvalidArgumentException when one is a class string naming no class
      */
     public static function anyOf(string|self $first, string|self ...$more): self
     {
@@ -267,7 +272,7 @@ final readonly class Type implements \Stringable
      * @param class-string<C>|self<C>|null $c
      * @param class-string<D>|self<D>|null $d
      * @return self<A&B&C&D>
-     * @throws \InvalidArgumentException when one is a class string naming no class
+     * @throws InvalidArgumentException when one is a class string naming no class
      */
     public static function allOf(
         string|self $a,
@@ -324,7 +329,7 @@ final readonly class Type implements \Stringable
     /**
      * @param class-string|self<mixed> $type
      * @return self<mixed>
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     private static function type(string|self $type): self
     {

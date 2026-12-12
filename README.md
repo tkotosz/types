@@ -143,7 +143,7 @@ Type::anyOf(Taken::class, Down::class)->toString();    // 'App\Taken|App\Down'
 composer install
 vendor/bin/phpunit                 # run time, the types PHPStan works out (tests/data/types.php), the README's example
 vendor/bin/phpstan analyse         # level max
-vendor/bin/phpcs                   # code style (PSR-12); vendor/bin/phpcbf fixes it
+vendor/bin/phpcs                   # code style (PSR-12, classes imported with use); vendor/bin/phpcbf fixes it
 ```
 
 ## License
