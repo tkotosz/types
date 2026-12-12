@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Tkotosz\Types\Tests;
 
+use ArrayIterator;
+use ArrayObject;
+use Generator;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use Throwable;
 use Tkotosz\Types\Tests\Data\Article;
 use Tkotosz\Types\Tests\Data\Dated;
 use Tkotosz\Types\Tests\Data\Down;
@@ -41,17 +47,17 @@ final class TypeTest extends TestCase
 
     public function testAClassMatchesItsObjectsAndItsSubclasses(): void
     {
-        $error = Type::of(\Throwable::class);
+        $error = Type::of(Throwable::class);
 
         self::assertTrue(Type::of(User::class)->matches(new User()));
         self::assertFalse(Type::of(User::class)->matches(new Taken()));
-        self::assertTrue($error->matches(new \RuntimeException()));
+        self::assertTrue($error->matches(new RuntimeException()));
         self::assertSame(User::class, Type::of('\\' . User::class)->toString(), 'written without a leading backslash');
     }
 
     public function testAClassThatDoesNotExistIsRefused(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('No class, interface or enum App\Nope.');
 
         // @phpstan-ignore argument.type (the mistake checked here)
@@ -192,7 +198,7 @@ final class TypeTest extends TestCase
 
     public function testNanIsRefusedAsAValue(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessageIsOrContains('NAN equals no value, not even itself');
 
         Type::value(NAN);
@@ -211,12 +217,12 @@ final class TypeTest extends TestCase
     public function testAnIterableChecksAnArraysItemsAndTrustsATraversable(): void
     {
         $users = Type::iterableOf(User::class);
-        $run = new \ArrayObject();
+        $run = new ArrayObject();
         $generator = self::generator($run);
 
         self::assertTrue($users->matches(['ada' => new User()]));
         self::assertFalse($users->matches([new Taken()]), 'an array: every item checked');
-        self::assertTrue($users->matches(new \ArrayIterator([new User()])));
+        self::assertTrue($users->matches(new ArrayIterator([new User()])));
         self::assertTrue($users->matches($generator), 'a Traversable: its items trusted');
         self::assertCount(0, $run, 'the generator is not run');
         self::assertFalse($users->matches(new User()), 'not iterable');
@@ -242,10 +248,10 @@ final class TypeTest extends TestCase
     /**
      * A generator whose items are not users, as PHPStan sees it from here: anything.
      *
-     * @param \ArrayObject<int, string> $run told when it runs
-     * @return \Generator<mixed>
+     * @param ArrayObject<int, string> $run told when it runs
+     * @return Generator<mixed>
      */
-    private static function generator(\ArrayObject $run): \Generator
+    private static function generator(ArrayObject $run): Generator
     {
         $run[] = 'run';
         yield new Taken();
